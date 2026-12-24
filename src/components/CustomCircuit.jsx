@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { MapPin, ArrowRight } from 'lucide-react'
-import { useLanguage } from '../i18n/LanguageContext'
+import { useLanguage } from '../i18n/useLanguage'
 import './CustomCircuit.css'
 
 const allCities = [

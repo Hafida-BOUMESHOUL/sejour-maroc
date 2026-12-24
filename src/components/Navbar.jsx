@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { Menu, X, Globe } from 'lucide-react'
-import { useLanguage } from '../i18n/LanguageContext'
-import logo from '../assets/logo.jpeg'
-import logoDark from '../assets/logo_dark_mode.jpeg'
+import { useLanguage } from '../i18n/useLanguage'
+import logo from '../assets/optimized/logo-256.webp'
+import logoDark from '../assets/optimized/logo-dark-mode-256.webp'
 import './Navbar.css'
 
 const languages = [
@@ -15,15 +16,28 @@ function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileOpen, setIsMobileOpen] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
-  const { lang, t, switchLanguage } = useLanguage()
+  const { lang, t, pathFor } = useLanguage()
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 50)
     }
-    window.addEventListener('scroll', handleScroll)
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
+
+  useEffect(() => {
+    if (!langOpen && !isMobileOpen) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setLangOpen(false)
+        setIsMobileOpen(false)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [langOpen, isMobileOpen])
 
   const navLinks = [
     { label: t.nav.home, href: '#accueil' },
@@ -43,6 +57,8 @@ function Navbar() {
             src={isScrolled ? logoDark : logo}
             alt="Golden Morocco Voyage"
             className="navbar__brand-logo"
+            width="40"
+            height="40"
           />
           <span>Golden Morocco Voyage</span>
         </a>
@@ -67,7 +83,9 @@ function Navbar() {
             <button
               className="navbar__lang-btn"
               onClick={() => setLangOpen(!langOpen)}
-              aria-label="Change language"
+              aria-label={t.a11y.changeLanguage}
+              aria-haspopup="true"
+              aria-expanded={langOpen}
             >
               <Globe size={16} />
               <span>{lang.toUpperCase()}</span>
@@ -75,13 +93,17 @@ function Navbar() {
             {langOpen && (
               <div className="navbar__lang-dropdown">
                 {languages.map((l) => (
-                  <button
+                  <Link
                     key={l.code}
+                    to={pathFor(l.code)}
                     className={`navbar__lang-option ${lang === l.code ? 'navbar__lang-option--active' : ''}`}
-                    onClick={() => { switchLanguage(l.code); setLangOpen(false) }}
+                    lang={l.code}
+                    hrefLang={l.code}
+                    aria-current={lang === l.code ? 'true' : undefined}
+                    onClick={() => setLangOpen(false)}
                   >
                     {l.label}
-                  </button>
+                  </Link>
                 ))}
               </div>
             )}
@@ -94,7 +116,8 @@ function Navbar() {
           <button
             className="navbar__toggle"
             onClick={() => setIsMobileOpen(!isMobileOpen)}
-            aria-label={isMobileOpen ? 'Close menu' : 'Open menu'}
+            aria-label={isMobileOpen ? t.a11y.closeMenu : t.a11y.openMenu}
+            aria-expanded={isMobileOpen}
           >
             {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
           </button>

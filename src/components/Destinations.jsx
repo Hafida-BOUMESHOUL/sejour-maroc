@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useLanguage } from '../i18n/LanguageContext'
+import { useLanguage } from '../i18n/useLanguage'
 import { useCardsPerView } from '../hooks/useCardsPerView'
+import { tripPath } from '../seo/paths'
 import './Destinations.css'
 
-function Destinations({ destinations, onDestinationClick, isCircuits }) {
+function Destinations({ destinations, isCircuits }) {
   const { t, lang } = useLanguage()
   const [startIndex, setStartIndex] = useState(0)
   const cardsPerView = useCardsPerView()
@@ -38,64 +40,62 @@ function Destinations({ destinations, onDestinationClick, isCircuits }) {
             {isCircuits ? (t.circuits?.subtitle || 'Des circuits multi-jours pour explorer le Maroc en profondeur') : t.destinations.subtitle}
           </p>
         </div>
+
         <div className="destinations__carousel">
           <button
             className="carousel-arrow carousel-arrow--left"
             onClick={handlePrev}
             disabled={!canGoBack}
-            aria-label="Previous destinations"
+            aria-label={t.a11y.prevSlide}
           >
             <ChevronLeft size={24} />
           </button>
+
           <div className="destinations__grid">
             {visibleDestinations.map((dest) => {
               const localized = dest.i18n[lang] || dest.i18n.fr
               return (
-                <article
+                <Link
                   className="destination-card"
                   key={dest.id}
-                  onClick={() => onDestinationClick(dest)}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={dest.title}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      onDestinationClick(dest)
-                    }
-                  }}
+                  to={tripPath(lang, dest.id)}
                 >
                   <img
                     className="destination-card__image"
                     src={dest.image}
-                    alt={dest.title}
+                    alt={`${dest.title} - ${localized.tag}`}
                     loading="lazy"
+                    decoding="async"
+                    width="800"
+                    height="600"
                   />
                   <div className="destination-card__overlay">
                     <span className="destination-card__tag">{localized.tag}</span>
                     <h3 className="destination-card__title">{dest.title}</h3>
                     <p className="destination-card__desc">{localized.desc}</p>
                   </div>
-                </article>
+                </Link>
               )
             })}
           </div>
+
           <button
             className="carousel-arrow carousel-arrow--right"
             onClick={handleNext}
             disabled={!canGoForward}
-            aria-label="Next destinations"
+            aria-label={t.a11y.nextSlide}
           >
             <ChevronRight size={24} />
           </button>
         </div>
+
         <div className="carousel-dots">
           {Array.from({ length: Math.ceil(destinations.length / cardsPerView) }).map((_, i) => (
             <button
               key={i}
               className={`carousel-dot ${i === Math.floor(startIndex / cardsPerView) ? 'carousel-dot--active' : ''}`}
               onClick={() => setStartIndex(i * cardsPerView)}
-              aria-label={`Go to slide ${i + 1}`}
+              aria-label={`${t.a11y.goToSlide} ${i + 1}`}
             />
           ))}
         </div>

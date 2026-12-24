@@ -1,87 +1,141 @@
 import express from 'express'
 import cors from 'cors'
+import helmet from 'helmet'
+import { rateLimit } from 'express-rate-limit'
 import { Resend } from 'resend'
 import dotenv from 'dotenv'
+import { validate, renderTable, singleLine } from './lib.js'
 
 dotenv.config()
 
+const { RESEND_API_KEY, CONTACT_EMAIL, FRONTEND_URL, NODE_ENV } = process.env
+const isProd = NODE_ENV === 'production'
+
+if (!RESEND_API_KEY || !CONTACT_EMAIL) {
+  console.error('Missing RESEND_API_KEY or CONTACT_EMAIL. Emails cannot be sent.')
+  if (isProd) process.exit(1)
+}
+
+// FRONTEND_URL may hold several comma-separated origins. Without it, only
+// localhost is allowed outside production, and nothing is allowed in production.
+const allowedOrigins = (FRONTEND_URL || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean)
+
+const corsOptions = {
+  origin(origin, cb) {
+    if (!origin) return cb(null, true) // same-origin or non-browser clients
+    if (allowedOrigins.includes(origin)) return cb(null, true)
+    if (!isProd && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return cb(null, true)
+    return cb(null, false)
+  },
+  methods: ['POST', 'GET'],
+}
+
 const app = express()
-app.use(cors({
-  origin: process.env.FRONTEND_URL || '*',
-}))
-app.use(express.json())
+app.set('trust proxy', 1) // Render/Vercel sit behind one proxy; needed for correct client IPs
+app.disable('x-powered-by')
+app.use(helmet())
+app.use(cors(corsOptions))
+app.use(express.json({ limit: '10kb' }))
 
-const resend = new Resend(process.env.RESEND_API_KEY)
-
-// Contact form endpoint
-app.post('/api/contact', async (req, res) => {
-  const { name, email, destination, travelers, message } = req.body
-
-  if (!name || !email || !destination || !travelers) {
-    return res.status(400).json({ error: 'Missing required fields' })
-  }
-
-  const htmlContent = `
-    <h2>Nouvelle demande de contact - Golden Morocco Voyage</h2>
-    <table style="border-collapse:collapse;width:100%;max-width:600px;">
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Nom</td><td style="padding:8px;border:1px solid #ddd;">${name}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Email</td><td style="padding:8px;border:1px solid #ddd;">${email}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Destination</td><td style="padding:8px;border:1px solid #ddd;">${destination}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Voyageurs</td><td style="padding:8px;border:1px solid #ddd;">${travelers}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Message</td><td style="padding:8px;border:1px solid #ddd;">${message || 'Aucun message'}</td></tr>
-    </table>
-  `
-
-  try {
-    await resend.emails.send({
-      from: 'Golden Morocco Voyage <contact@goldenmoroccovoyage.com>',
-      to: process.env.CONTACT_EMAIL,
-      replyTo: email,
-      subject: `Nouvelle demande: ${name} - ${destination}`,
-      html: htmlContent,
-    })
-
-    res.json({ success: true, message: 'Email sent successfully' })
-  } catch (error) {
-    console.error('Email error:', error)
-    res.status(500).json({ error: 'Failed to send email', detail: error.message })
-  }
+const formLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
 })
 
-// Booking form endpoint (from trip detail page)
-app.post('/api/booking', async (req, res) => {
-  const { name, email, phone, travelers, date, destination } = req.body
+const resend = new Resend(RESEND_API_KEY)
+const FROM = 'Golden Morocco Voyage <contact@goldenmoroccovoyage.com>'
 
-  if (!name || !email || !travelers || !date) {
-    return res.status(400).json({ error: 'Missing required fields' })
+async function sendMail({ subject, html, replyTo }) {
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to: CONTACT_EMAIL,
+    replyTo,
+    subject: singleLine(subject).slice(0, 200),
+    html,
+  })
+  if (error) throw new Error(error.message || 'Resend error')
+}
+
+function formRoute({ rules, build }) {
+  return async (req, res) => {
+    // Honeypot: real users never see or fill this field. Pretend success to bots.
+    if (req.body && typeof req.body.website === 'string' && req.body.website.trim()) {
+      return res.json({ success: true })
+    }
+    const result = validate(req.body, rules)
+    if (!result.ok) return res.status(400).json({ error: 'Invalid input', fields: result.errors })
+    try {
+      await sendMail({ ...build(result.data), replyTo: result.data.email })
+      res.json({ success: true })
+    } catch (error) {
+      console.error('Email error:', error.message)
+      res.status(502).json({ error: 'Failed to send email' })
+    }
   }
+}
 
-  const htmlContent = `
-    <h2>Nouvelle réservation - Golden Morocco Voyage</h2>
-    <table style="border-collapse:collapse;width:100%;max-width:600px;">
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Nom</td><td style="padding:8px;border:1px solid #ddd;">${name}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Email</td><td style="padding:8px;border:1px solid #ddd;">${email}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Téléphone</td><td style="padding:8px;border:1px solid #ddd;">${phone || 'Non renseigné'}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Destination</td><td style="padding:8px;border:1px solid #ddd;">${destination}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Voyageurs</td><td style="padding:8px;border:1px solid #ddd;">${travelers}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">Date</td><td style="padding:8px;border:1px solid #ddd;">${date}</td></tr>
-    </table>
-  `
+app.get('/health', (_req, res) => res.json({ ok: true }))
 
-  try {
-    await resend.emails.send({
-      from: 'Golden Morocco Voyage <contact@goldenmoroccovoyage.com>',
-      to: process.env.CONTACT_EMAIL,
-      replyTo: email,
-      subject: `Réservation: ${name} - ${destination} (${date})`,
-      html: htmlContent,
-    })
+app.post(
+  '/api/contact',
+  formLimiter,
+  formRoute({
+    rules: {
+      name: { required: true, max: 100 },
+      email: { type: 'email', required: true, max: 200 },
+      destination: { required: true, max: 100 },
+      travelers: { type: 'int', required: true, min: 1, max: 30 },
+      message: { max: 3000 },
+    },
+    build: (d) => ({
+      subject: `Nouvelle demande: ${d.name} - ${d.destination}`,
+      html: renderTable('Nouvelle demande de contact - Golden Morocco Voyage', [
+        ['Nom', d.name],
+        ['Email', d.email],
+        ['Destination', d.destination],
+        ['Voyageurs', d.travelers],
+        ['Message', d.message || 'Aucun message'],
+      ]),
+    }),
+  }),
+)
 
-    res.json({ success: true, message: 'Booking email sent successfully' })
-  } catch (error) {
-    console.error('Email error:', error)
-    res.status(500).json({ error: 'Failed to send email', detail: error.message })
-  }
+app.post(
+  '/api/booking',
+  formLimiter,
+  formRoute({
+    rules: {
+      name: { required: true, max: 100 },
+      email: { type: 'email', required: true, max: 200 },
+      phone: { max: 40 },
+      travelers: { type: 'int', required: true, min: 1, max: 30 },
+      date: { type: 'date', required: true },
+      destination: { required: true, max: 150 },
+    },
+    build: (d) => ({
+      subject: `Réservation: ${d.name} - ${d.destination} (${d.date})`,
+      html: renderTable('Nouvelle réservation - Golden Morocco Voyage', [
+        ['Nom', d.name],
+        ['Email', d.email],
+        ['Téléphone', d.phone || 'Non renseigné'],
+        ['Destination', d.destination],
+        ['Voyageurs', d.travelers],
+        ['Date', d.date],
+      ]),
+    }),
+  }),
+)
+
+// JSON error handler (malformed JSON, oversized bodies)
+app.use((err, _req, res, _next) => {
+  const status = err.status && err.status < 500 ? err.status : 500
+  res.status(status).json({ error: status === 500 ? 'Server error' : 'Bad request' })
 })
 
 const PORT = process.env.PORT || 3001

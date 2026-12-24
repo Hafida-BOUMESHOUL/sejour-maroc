@@ -1,30 +1,40 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, Clock, MapPin,
   Check, X, CheckCircle, Send, Loader,
 } from 'lucide-react'
-import { useLanguage } from '../i18n/LanguageContext'
+import { useLanguage } from '../i18n/useLanguage'
+import Seo from './Seo'
+import { buildMeta } from '../seo/meta'
+import { destinations, circuits } from '../data/destinations'
+import { homePath, tripPath } from '../seo/paths'
 import './TripDetail.css'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+
+const EMPTY_FORM = {
+  name: '', email: '', phone: '', travelers: '', date: '',
+  website: '', // honeypot, must stay empty
+}
 
 function TripDetail({ destination }) {
   const { t, lang } = useLanguage()
   const navigate = useNavigate()
   const localized = destination.i18n[lang] || destination.i18n.fr
-  const [form, setForm] = useState({
-    name: '', email: '', phone: '', travelers: '', date: '',
-  })
+
+  const [form, setForm] = useState(EMPTY_FORM)
   const [sending, setSending] = useState(false)
   const [status, setStatus] = useState(null)
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value })
+    const { name, value } = e.target
+    setForm((prev) => ({ ...prev, [name]: value }))
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (sending) return
     setSending(true)
     setStatus(null)
 
@@ -37,9 +47,9 @@ function TripDetail({ destination }) {
 
       if (res.ok) {
         setStatus('success')
-        setForm({ name: '', email: '', phone: '', travelers: '', date: '' })
+        setForm(EMPTY_FORM)
       } else {
-        setStatus('error')
+        setStatus(res.status === 429 ? 'rateLimit' : 'error')
       }
     } catch {
       setStatus('error')
@@ -48,9 +58,15 @@ function TripDetail({ destination }) {
     }
   }
 
+  const today = new Date().toISOString().slice(0, 10)
+  const sameGroup = circuits.some((c) => c.id === destination.id) ? circuits : destinations
+  const related = sameGroup.filter((d) => d.id !== destination.id).slice(0, 3)
+
   return (
     <div className="trip-detail">
-      <button className="trip-detail__back" onClick={() => navigate('/')} aria-label="Back">
+      <Seo meta={buildMeta({ lang, trip: destination })} />
+
+      <button className="trip-detail__back" onClick={() => navigate(homePath(lang))} aria-label={t.a11y.back}>
         <ArrowLeft size={20} />
       </button>
 
@@ -121,50 +137,70 @@ function TripDetail({ destination }) {
               ))}
             </div>
           </div>
+
+          <h2>{t.pages.related}</h2>
+          <ul className="trip-detail__related">
+            {related.map((r) => (
+              <li key={r.id}>
+                <Link to={tripPath(lang, r.id)}>
+                  <img src={r.image} alt={r.title} loading="lazy" decoding="async" width="800" height="600" />
+                  <span>{r.title}</span>
+                  <small>{(r.i18n[lang] || r.i18n.fr).duration}</small>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <aside className="trip-detail__sidebar">
           <div className="trip-detail__booking">
             <h3 className="trip-detail__booking-title">{t.trip.bookTitle}</h3>
             <form className="trip-detail__booking-form" onSubmit={handleSubmit}>
+              <div className="hp-field" aria-hidden="true">
+                <label htmlFor="book-website">Website</label>
+                <input type="text" id="book-website" name="website" tabIndex={-1} autoComplete="off"
+                  value={form.website} onChange={handleChange} />
+              </div>
               <div>
                 <label htmlFor="book-name">{t.trip.formName}</label>
-                <input type="text" id="book-name" name="name"
+                <input type="text" id="book-name" name="name" autoComplete="name" maxLength={100}
                   placeholder={t.trip.formName} value={form.name}
                   onChange={handleChange} required />
               </div>
               <div>
                 <label htmlFor="book-email">{t.trip.formEmail}</label>
-                <input type="email" id="book-email" name="email"
+                <input type="email" id="book-email" name="email" autoComplete="email" maxLength={200}
                   placeholder="email@example.com" value={form.email}
                   onChange={handleChange} required />
               </div>
               <div>
                 <label htmlFor="book-phone">{t.trip.formPhone}</label>
-                <input type="tel" id="book-phone" name="phone"
+                <input type="tel" id="book-phone" name="phone" autoComplete="tel" maxLength={40}
                   placeholder="+33 6 00 00 00 00" value={form.phone}
                   onChange={handleChange} />
               </div>
               <div>
                 <label htmlFor="book-travelers">{t.trip.formTravelers}</label>
-                <input type="number" id="book-travelers" name="travelers"
+                <input type="number" id="book-travelers" name="travelers" inputMode="numeric"
                   placeholder="2" min="1" max="30" value={form.travelers}
                   onChange={handleChange} required />
               </div>
               <div>
                 <label htmlFor="book-date">{t.trip.formDate}</label>
-                <input type="date" id="book-date" name="date"
+                <input type="date" id="book-date" name="date" min={today} suppressHydrationWarning
                   value={form.date} onChange={handleChange} required />
               </div>
               <button type="submit" className="btn btn-primary trip-detail__booking-submit" disabled={sending}>
                 {sending ? <Loader size={16} className="spinning" /> : <Send size={16} />}{t.trip.bookNow}
               </button>
               {status === 'success' && (
-                <p className="contact__status contact__status--success" style={{ marginTop: '0.75rem' }}>{t.trip.successMsg}</p>
+                <p className="contact__status contact__status--success" style={{ marginTop: '0.75rem' }} role="status">
+                  {t.trip.successMsg}
+                </p>
               )}
-              {status === 'error' && (
-                <p className="contact__status contact__status--error" style={{ marginTop: '0.75rem' }}>
-                  Erreur lors de l'envoi. Veuillez réessayer.
+              {(status === 'error' || status === 'rateLimit') && (
+                <p className="contact__status contact__status--error" style={{ marginTop: '0.75rem' }} role="alert">
+                  {status === 'rateLimit' ? t.errors.rateLimit : t.errors.send}
                 </p>
               )}
             </form>

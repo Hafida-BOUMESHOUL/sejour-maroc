@@ -21,6 +21,7 @@
 }
 
 .destination-card {
+  display: block;
   position: relative;
   border-radius: var(--radius-lg);
   overflow: hidden;
