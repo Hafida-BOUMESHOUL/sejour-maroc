@@ -1,55 +1,63 @@
-import { useState } from 'react'
-import { Routes, Route, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Routes, Route, useParams, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import Destinations from './components/Destinations'
 import Services from './components/Services'
 import About from './components/About'
 import Testimonials from './components/Testimonials'
+import FAQ from './components/FAQ'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
-import TripDetail from './components/TripDetail'
 import CustomCircuit from './components/CustomCircuit'
+import TripDetail from './components/TripDetail'
+import NotFound from './components/NotFound'
+import Seo from './components/Seo'
 import { destinations, circuits } from './data/destinations'
+import { useLanguage } from './i18n/useLanguage'
+import { buildMeta } from './seo/meta'
 import './App.css'
 
 const allTrips = [...destinations, ...circuits]
 
-function HomePage() {
-  const navigate = useNavigate()
-  const [customRoute, setCustomRoute] = useState('')
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0)
+  }, [pathname, hash])
+  return null
+}
 
-  const handleDestinationClick = (dest) => {
-    navigate(`/trip/${dest.id}`)
-  }
+function HomePage() {
+  const { lang, t } = useLanguage()
+  const [customRoute, setCustomRoute] = useState('')
 
   const handleRequestCircuit = (route) => {
     setCustomRoute(route)
-    // Scroll to contact section
-    setTimeout(() => {
-      const contactEl = document.getElementById('contact')
-      if (contactEl) contactEl.scrollIntoView({ behavior: 'smooth' })
-    }, 100)
+    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
   }
+
+  const meta = useMemo(
+    () => buildMeta({ lang, faq: t.faq.items.map(({ q, a }) => ({ q, a })) }),
+    [lang, t],
+  )
 
   return (
     <div className="app">
+      <Seo meta={meta} />
+      <a href="#main" className="skip-link">{t.a11y.skip}</a>
       <Navbar />
-      <Hero />
-      <Destinations
-        destinations={destinations}
-        onDestinationClick={handleDestinationClick}
-      />
-      <Destinations
-        destinations={circuits}
-        onDestinationClick={handleDestinationClick}
-        isCircuits
-      />
-      <CustomCircuit onRequestCircuit={handleRequestCircuit} />
-      <Services />
-      <About />
-      <Testimonials />
-      <Contact customRoute={customRoute} />
+      <main id="main">
+        <Hero />
+        <Destinations destinations={destinations} />
+        <Destinations destinations={circuits} isCircuits />
+        <CustomCircuit onRequestCircuit={handleRequestCircuit} />
+        <Services />
+        <About />
+        <Testimonials />
+        <FAQ />
+        <Contact customRoute={customRoute} />
+      </main>
       <Footer />
     </div>
   )
@@ -57,23 +65,26 @@ function HomePage() {
 
 function TripPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const destination = allTrips.find((d) => d.id === id)
 
-  if (!destination) {
-    navigate('/', { replace: true })
-    return null
-  }
-
-  return <TripDetail destination={destination} onBack={() => navigate('/')} />
+  if (!destination) return <NotFound />
+  return <TripDetail destination={destination} />
 }
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/trip/:id" element={<TripPage />} />
-    </Routes>
+    <>
+      <ScrollToTop />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/trip/:id" element={<TripPage />} />
+        <Route path="/en" element={<HomePage />} />
+        <Route path="/en/trip/:id" element={<TripPage />} />
+        <Route path="/es" element={<HomePage />} />
+        <Route path="/es/trip/:id" element={<TripPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
   )
 }
 

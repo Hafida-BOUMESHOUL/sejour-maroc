@@ -1,28 +1,26 @@
-import { createContext, useContext, useState } from 'react'
+import { useMemo } from 'react'
+import { useLocation } from 'react-router-dom'
 import translations from './translations'
+import { LanguageContext } from './useLanguage'
+import { langFromPath, localizedPath, stripLang } from '../seo/paths'
 
-const LanguageContext = createContext()
-
+/**
+ * The language is part of the URL (/, /en, /es), so every language has its own
+ * crawlable address. There is no stored preference and no automatic redirect.
+ */
 export function LanguageProvider({ children }) {
-  const [lang, setLang] = useState('fr')
+  const { pathname } = useLocation()
+  const lang = langFromPath(pathname)
 
-  const t = translations[lang]
+  const value = useMemo(() => {
+    const base = stripLang(pathname)
+    return {
+      lang,
+      t: translations[lang],
+      /** URL of the current page in another language. */
+      pathFor: (target) => localizedPath(target, base),
+    }
+  }, [lang, pathname])
 
-  const switchLanguage = (newLang) => {
-    setLang(newLang)
-  }
-
-  return (
-    <LanguageContext.Provider value={{ lang, t, switchLanguage }}>
-      {children}
-    </LanguageContext.Provider>
-  )
-}
-
-export function useLanguage() {
-  const context = useContext(LanguageContext)
-  if (!context) {
-    throw new Error('useLanguage must be used within a LanguageProvider')
-  }
-  return context
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }

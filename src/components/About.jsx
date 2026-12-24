@@ -1,6 +1,6 @@
 import { CheckCircle } from 'lucide-react'
-import { useLanguage } from '../i18n/LanguageContext'
-import riadImg from '../assets/riad.jpg'
+import { useLanguage } from '../i18n/useLanguage'
+import riadImg from '../assets/optimized/riad-800.webp'
 import './About.css'
 
 function About() {

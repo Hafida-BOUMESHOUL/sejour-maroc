@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Compass, Users, Star, Shield, Car, Camera, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useLanguage } from '../i18n/LanguageContext'
+import { useLanguage } from '../i18n/useLanguage'
 import { useCardsPerView } from '../hooks/useCardsPerView'
 import './Services.css'
 

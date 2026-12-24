@@ -363,3 +363,42 @@
     padding: 2rem 1.5rem;
   }
 }
+
+.trip-detail__related {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.trip-detail__related a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  padding-bottom: 0.75rem;
+}
+
+.trip-detail__related a:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.trip-detail__related img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.trip-detail__related span {
+  padding: 0.5rem 0.75rem 0;
+  font-weight: 600;
+  color: var(--color-dark);
+}
+
+.trip-detail__related small {
+  padding: 0 0.75rem;
+  color: var(--color-gray-600);
+}

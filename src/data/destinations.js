@@ -1,24 +1,37 @@
-﻿import chefchaouenImg from '../assets/chefchaouen.jpg'
-import atlasImg from '../assets/atlas.jpg'
-import marrakechImg from '../assets/marrakech.jpg'
-import merzougaImg from '../assets/merzouga.jpg'
-import fesImg from '../assets/fes.jpg'
-import essaouiraImg from '../assets/essaouira.jpg'
-import casablancaImg from '../assets/casablanca.png'
-import rabatImg from '../assets/rabat.png'
-import circuitDesertImg from '../assets/Marrakech → Désert → Fès.png'
-import grandTourImg from '../assets/Grand Tour du Maroc.png'
-import nordMarocImg from '../assets/Nord du Maroc.png'
-import cinqJoursImg from '../assets/5 Jours au départ de Marrakech.png'
-import treizeJoursImg from '../assets/13 Jours - Grand Tour depuis Tanger.png'
-import sixJoursDesertImg from '../assets/6 Jours Désert - Marrakech à Fès.png'
-
+import chefchaouenImg from '../assets/optimized/chefchaouen-800.webp'
+import chefchaouenHero from '../assets/optimized/chefchaouen-1600.webp'
+import atlasImg from '../assets/optimized/atlas-800.webp'
+import atlasHero from '../assets/optimized/atlas-1600.webp'
+import marrakechImg from '../assets/optimized/marrakech-800.webp'
+import marrakechHero from '../assets/optimized/marrakech-1600.webp'
+import merzougaImg from '../assets/optimized/merzouga-800.webp'
+import merzougaHero from '../assets/optimized/merzouga-1600.webp'
+import fesImg from '../assets/optimized/fes-800.webp'
+import fesHero from '../assets/optimized/fes-1600.webp'
+import essaouiraImg from '../assets/optimized/essaouira-800.webp'
+import essaouiraHero from '../assets/optimized/essaouira-1600.webp'
+import casablancaImg from '../assets/optimized/casablanca-800.webp'
+import casablancaHero from '../assets/optimized/casablanca-1600.webp'
+import rabatImg from '../assets/optimized/rabat-800.webp'
+import rabatHero from '../assets/optimized/rabat-1600.webp'
+import circuitDesertImg from '../assets/optimized/marrakech-desert-fes-800.webp'
+import circuitDesertHero from '../assets/optimized/marrakech-desert-fes-1600.webp'
+import grandTourImg from '../assets/optimized/grand-tour-du-maroc-800.webp'
+import grandTourHero from '../assets/optimized/grand-tour-du-maroc-1600.webp'
+import nordMarocImg from '../assets/optimized/nord-du-maroc-800.webp'
+import nordMarocHero from '../assets/optimized/nord-du-maroc-1600.webp'
+import cinqJoursImg from '../assets/optimized/5-jours-au-depart-de-marrakech-800.webp'
+import cinqJoursHero from '../assets/optimized/5-jours-au-depart-de-marrakech-1600.webp'
+import treizeJoursImg from '../assets/optimized/13-jours-grand-tour-depuis-tanger-800.webp'
+import treizeJoursHero from '../assets/optimized/13-jours-grand-tour-depuis-tanger-1600.webp'
+import sixJoursDesertImg from '../assets/optimized/6-jours-desert-marrakech-a-fes-800.webp'
+import sixJoursDesertHero from '../assets/optimized/6-jours-desert-marrakech-a-fes-1600.webp'
 export const destinations = [
   {
     id: 'marrakech',
     title: 'Marrakech',
     image: marrakechImg,
-    heroImage: marrakechImg,
+    heroImage: marrakechHero,
     i18n: {
       fr: {
         tag: 'Ville Impériale',
@@ -113,7 +126,7 @@ export const destinations = [
     id: 'sahara',
     title: 'Sahara & Merzouga',
     image: merzougaImg,
-    heroImage: merzougaImg,
+    heroImage: merzougaHero,
     i18n: {
       fr: {
         tag: 'Désert',
@@ -214,7 +227,7 @@ export const destinations = [
     id: 'chefchaouen',
     title: 'Chefchaouen',
     image: chefchaouenImg,
-    heroImage: chefchaouenImg,
+    heroImage: chefchaouenHero,
     i18n: {
       fr: {
         tag: 'Montagne',
@@ -288,7 +301,7 @@ export const destinations = [
     id: 'fes',
     title: 'Fès',
     image: fesImg,
-    heroImage: fesImg,
+    heroImage: fesHero,
     i18n: {
       fr: {
         tag: 'Culture',
@@ -365,7 +378,7 @@ export const destinations = [
     id: 'essaouira',
     title: 'Essaouira',
     image: essaouiraImg,
-    heroImage: essaouiraImg,
+    heroImage: essaouiraHero,
     i18n: {
       fr: {
         tag: 'Côte Atlantique',
@@ -436,7 +449,7 @@ export const destinations = [
     id: 'atlas',
     title: 'Atlas & Ouarzazate',
     image: atlasImg,
-    heroImage: atlasImg,
+    heroImage: atlasHero,
     i18n: {
       fr: {
         tag: 'Aventure',
@@ -516,7 +529,7 @@ export const destinations = [
     id: 'casablanca',
     title: 'Casablanca',
     image: casablancaImg,
-    heroImage: casablancaImg,
+    heroImage: casablancaHero,
     i18n: {
       fr: {
         tag: 'Ville Moderne',
@@ -590,7 +603,7 @@ export const destinations = [
     id: 'rabat',
     title: 'Rabat',
     image: rabatImg,
-    heroImage: rabatImg,
+    heroImage: rabatHero,
     i18n: {
       fr: {
         tag: 'Capitale',
@@ -668,7 +681,7 @@ export const circuits = [
     id: 'circuit-marrakech-desert-fes',
     title: 'Marrakech → Désert → Fès',
     image: circuitDesertImg,
-    heroImage: circuitDesertImg,
+    heroImage: circuitDesertHero,
     i18n: {
       fr: {
         tag: 'Circuit Populaire',
@@ -736,7 +749,7 @@ export const circuits = [
     id: 'circuit-grand-tour',
     title: 'Grand Tour du Maroc',
     image: grandTourImg,
-    heroImage: grandTourImg,
+    heroImage: grandTourHero,
     i18n: {
       fr: {
         tag: 'Circuit Complet',
@@ -819,7 +832,7 @@ export const circuits = [
     id: 'circuit-nord-maroc',
     title: 'Nord du Maroc',
     image: nordMarocImg,
-    heroImage: nordMarocImg,
+    heroImage: nordMarocHero,
     i18n: {
       fr: {
         tag: 'Circuit Nord',
@@ -893,7 +906,7 @@ export const circuits = [
     id: 'circuit-5-jours-marrakech',
     title: '5 Jours au départ de Marrakech',
     image: cinqJoursImg,
-    heroImage: cinqJoursImg,
+    heroImage: cinqJoursHero,
     i18n: {
       fr: {
         tag: 'Circuit 5 Jours',
@@ -967,7 +980,7 @@ export const circuits = [
     id: 'circuit-13-jours-tangier',
     title: '13 Jours - Grand Tour depuis Tanger',
     image: treizeJoursImg,
-    heroImage: treizeJoursImg,
+    heroImage: treizeJoursHero,
     i18n: {
       fr: {
         tag: 'Grand Circuit',
@@ -1068,7 +1081,7 @@ export const circuits = [
     id: 'circuit-6-jours-desert',
     title: '6 Jours Désert - Marrakech à Fès',
     image: sixJoursDesertImg,
-    heroImage: sixJoursDesertImg,
+    heroImage: sixJoursDesertHero,
     i18n: {
       fr: {
         tag: 'Désert & Culture',
